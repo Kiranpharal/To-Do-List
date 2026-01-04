@@ -1,23 +1,91 @@
-import logo from './logo.svg';
-import './App.css';
+import { useState, useEffect } from "react";
+import TodoForm from "./components/ToDoForm";
+import TodoList from "./components/ToDoList";
 
 function App() {
+  // Load todos from localStorage
+  const [todos, setTodos] = useState(() => {
+    try {
+      const stored = localStorage.getItem("todos");
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Filter state: all , incomplete & completed
+  
+  const [filter, setFilter] = useState("all");
+
+  // Save todos on every change
+
+  useEffect(() => {
+    localStorage.setItem("todos", JSON.stringify(todos));
+  }, [todos]);
+
+  const addTodo = (text) => {
+    setTodos((prev) => [
+      ...prev,
+      { id: Date.now(), text, completed: false },
+    ]);
+  };
+
+  const toggleTodo = (id) => {
+    setTodos((prev) =>
+      prev.map((todo) =>
+        todo.id === id
+          ? { ...todo, completed: !todo.completed }
+          : todo
+      )
+    );
+  };
+
+  const deleteTodo = (id) => {
+    setTodos((prev) => prev.filter((todo) => todo.id !== id));
+  };
+
+  // Filtering logic
+  const filteredTodos = todos.filter((todo) => {
+    if (filter === "incomplete") return !todo.completed;
+    if (filter === "completed") return todo.completed;
+    return true; // all
+  });
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
+    <div className="app">
+      <h1>To-Do List App</h1>
+
+      <TodoForm addTodo={addTodo} todos={todos} />
+
+      {/* Filter Buttons */}
+      <div className="filters">
+        <button
+          className={filter === "all" ? "active" : ""}
+          onClick={() => setFilter("all")}
         >
-          Learn React
-        </a>
-      </header>
+          All Tasks
+        </button>
+
+        <button
+          className={filter === "incomplete" ? "active" : ""}
+          onClick={() => setFilter("incomplete")}
+        >
+          Incomplete
+        </button>
+
+        <button
+          className={filter === "completed" ? "active" : ""}
+          onClick={() => setFilter("completed")}
+        >
+          Completed
+        </button>
+      </div>
+
+      <TodoList
+        todos={filteredTodos}
+        toggleTodo={toggleTodo}
+        deleteTodo={deleteTodo}
+      />
     </div>
   );
 }
